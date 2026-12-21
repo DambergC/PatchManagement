@@ -123,8 +123,8 @@ try {
                     @{Name='Maintenance Window Type'; Expression={
                         switch ([int]$_.MaintenanceWindowType) {
                             1 { 'Any' }
-                            4 { 'SoftwareUpdatesOnly' }
-                            5 { 'TaskSequencesOnly' }
+                            4 { 'SoftWareUpdates' }
+                            5 { 'TaskTequenceOnly' }
                             default { "Unknown ($($_.MaintenanceWindowType))" }
                         }
                     }} | Format-Table -AutoSize | Out-String -Width 200
