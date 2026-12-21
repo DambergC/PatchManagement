@@ -63,7 +63,7 @@ function Invoke-MaintenanceWindowPlan {
     foreach ($entry in $scheduled) {
         & $OnProgress "Creating $($entry.Item.Name): $($entry.Item.Start) - $($entry.Item.End)"
         New-CMMaintenanceWindow -CollectionId $CollectionId -Schedule $entry.Schedule -Name $entry.Item.Name -ApplyTo $ApplyTo -ErrorAction Stop | Out-Null
-        & $OnProgress "Created $($entry.Item.Name)."
+        & $OnProgress "Created $($entry.Item.Name). Apply to: $ApplyTo."
     }
 }
 

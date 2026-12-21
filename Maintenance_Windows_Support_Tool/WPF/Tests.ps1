@@ -45,16 +45,26 @@ try {
     throw 'Expected negative offset to be rejected'
 }
 catch {
-    Assert-Equal $_.Exception.FullyQualifiedErrorId 'ParameterArgumentValidationError,New-MaintenanceWindowPlan' 'Negative offsets are rejected'
+    Assert-Equal $_.FullyQualifiedErrorId 'ParameterArgumentValidationError,New-MaintenanceWindowPlan' 'Negative offsets are rejected'
 }
 
-$progress = { param($message) }
+$global:ProgressMessages = [System.Collections.Generic.List[string]]::new()
+$progress = { param($message) $global:ProgressMessages.Add($message) }
 Invoke-MaintenanceWindowPlan -CollectionId 'ABC00001' -Plan $plan -ApplyTo SoftwareUpdatesOnly `
     -RemoveExisting -OnProgress $progress
 Assert-Equal $global:Calls.Count 6 'Expected operation count'
 Assert-Equal $global:Calls[2] 'get:ABC00001' 'All schedules created before removal'
 Assert-Equal $global:Calls[3] 'remove:ABC00001' 'Removal targets selected collection'
 Assert-Equal $global:Calls[4] 'create:ABC00001:MW_January_2026:SoftwareUpdatesOnly' 'Creation uses selected collection and apply-to'
+Assert-Equal @($global:ProgressMessages | Where-Object { $_ -like 'Created *' }).Count 2 'Each created window is reported'
+Assert-Equal $global:ProgressMessages[-3] 'Created MW_January_2026. Apply to: SoftwareUpdatesOnly.' 'First creation reports workload'
+Assert-Equal $global:ProgressMessages[-1] 'Created MW_December_2026. Apply to: SoftwareUpdatesOnly.' 'Second creation reports workload'
+
+foreach ($applyTo in @('Any', 'TaskSequencesOnly')) {
+    $global:ProgressMessages.Clear()
+    Invoke-MaintenanceWindowPlan -CollectionId 'ABC00001' -Plan @($plan[0]) -ApplyTo $applyTo -OnProgress $progress
+    Assert-Equal $global:ProgressMessages[-1] "Created MW_January_2026. Apply to: $applyTo." 'Creation reports selected workload'
+}
 
 $global:Calls.Clear()
 $global:FailSchedule = $true
@@ -74,6 +84,7 @@ Assert-Equal ($global:Calls -join ',') 'get:ABC00001,remove:ABC00001' 'Removal w
 
 $global:Calls.Clear()
 $global:FailCreate = $true
+$global:ProgressMessages.Clear()
 try {
     Invoke-MaintenanceWindowPlan -CollectionId 'ABC00001' -Plan $plan -ApplyTo Any -OnProgress $progress
     throw 'Expected creation failure'
@@ -81,4 +92,5 @@ try {
 catch {
     Assert-Equal $_.Exception.Message 'Create failed' 'Creation failure is surfaced'
 }
+Assert-Equal @($global:ProgressMessages | Where-Object { $_ -like 'Created *' }).Count 0 'Failed creation is not reported as created'
 Write-Output 'All maintenance-window tests passed.'
