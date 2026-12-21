@@ -97,15 +97,19 @@
                    Text="Maintenance Windows Support Tool"/>
         <GroupBox Grid.Row="1" Header="Collection" Padding="10" Margin="0,0,0,10">
             <DockPanel>
-                <Button x:Name="RefreshWindows" DockPanel.Dock="Right" Margin="10,0,0,0"
-                        Padding="12,5" Content="Get existing windows"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0">
+                    <Button x:Name="ReloadCollections" Margin="0,0,10,0"
+                            Padding="12,5" Content="Reload Collections"/>
+                    <Button x:Name="RefreshWindows"
+                            Padding="12,5" Content="Get existing windows"/>
+                </StackPanel>
                 <ComboBox x:Name="Collection" DisplayMemberPath="DisplayName"
                           IsTextSearchEnabled="True" MinWidth="300" Padding="4"/>
             </DockPanel>
         </GroupBox>
         <GroupBox Grid.Row="2" Header="New maintenance windows" Padding="10" Margin="0,0,0,10">
             <StackPanel>
-                <TextBlock Text="Months (relative to the second Tuesday)" Margin="0,0,0,5"/>
+                <TextBlock Text="Months" Margin="0,0,0,5"/>
                 <WrapPanel x:Name="Months" Margin="0,0,0,10"/>
                 <WrapPanel Margin="0,0,0,10">
                     <StackPanel Margin="0,0,18,0">

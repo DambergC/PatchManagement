@@ -33,12 +33,20 @@ function global:New-CMMaintenanceWindow {
 
 Assert-Equal (Get-PatchTuesday -Year 2026 -Month 9) ([datetime]'2026-09-08') 'Second Tuesday when month begins on Tuesday'
 Assert-Equal (Get-PatchTuesday -Year 2026 -Month 2) ([datetime]'2026-02-10') 'Second Tuesday when month begins on Sunday'
-$plan = @(New-MaintenanceWindowPlan -Year 2026 -Months @(12, 1, 1) -OffsetDays -10 `
+$plan = @(New-MaintenanceWindowPlan -Year 2026 -Months @(12, 1, 1) -OffsetDays 10 `
     -StartHour 23 -StartMinute 30 -DurationMinutes 120)
 Assert-Equal $plan.Count 2 'Duplicate months'
 Assert-Equal $plan[0].Name 'MW_January_2026' 'Name uses requested month'
-Assert-Equal $plan[0].Start ([datetime]'2026-01-03T23:30:00') 'Negative offset'
-Assert-Equal $plan[0].End ([datetime]'2026-01-04T01:30:00') 'Duration crosses midnight'
+Assert-Equal $plan[0].Start ([datetime]'2026-01-23T23:30:00') 'Positive offset'
+Assert-Equal $plan[0].End ([datetime]'2026-01-24T01:30:00') 'Duration crosses midnight'
+try {
+    New-MaintenanceWindowPlan -Year 2026 -Months @(1) -OffsetDays -1 `
+        -StartHour 10 -StartMinute 0 -DurationMinutes 60 | Out-Null
+    throw 'Expected negative offset to be rejected'
+}
+catch {
+    Assert-Equal $_.Exception.FullyQualifiedErrorId 'ParameterArgumentValidationError,New-MaintenanceWindowPlan' 'Negative offsets are rejected'
+}
 
 $progress = { param($message) }
 Invoke-MaintenanceWindowPlan -CollectionId 'ABC00001' -Plan $plan -ApplyTo SoftwareUpdatesOnly `

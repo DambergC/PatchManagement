@@ -37,7 +37,7 @@ try {
         $reader = [System.Xml.XmlNodeReader]::new($xaml)
         $window = [Windows.Markup.XamlReader]::Load($reader)
         $controls = @{}
-        foreach ($name in @('Collection', 'RefreshWindows', 'Months', 'Year', 'Offset', 'StartHour',
+        foreach ($name in @('Collection', 'ReloadCollections', 'RefreshWindows', 'Months', 'Year', 'Offset', 'StartHour',
                 'StartMinute', 'RunHours', 'RunMinutes', 'ApplyTo', 'RemoveExisting', 'Create', 'Results')) {
             $controls[$name] = $window.FindName($name)
         }
@@ -50,7 +50,7 @@ try {
             [void]$controls.Months.Children.Add($check)
         }
         foreach ($year in (Get-Date).Year..((Get-Date).Year + 5)) { [void]$controls.Year.Items.Add($year) }
-        foreach ($value in -31..31) { [void]$controls.Offset.Items.Add($value) }
+        foreach ($value in 0..31) { [void]$controls.Offset.Items.Add($value) }
         foreach ($value in 0..23) {
             [void]$controls.StartHour.Items.Add($value)
             [void]$controls.RunHours.Items.Add($value)
@@ -70,13 +70,37 @@ try {
         $controls.RunMinutes.SelectedItem = 0
         $controls.ApplyTo.SelectedIndex = 0
 
-        $collections = @(Get-CMCollection -ErrorAction Stop | Sort-Object Name, CollectionID)
-        foreach ($collection in $collections) {
-            [void]$controls.Collection.Items.Add([pscustomobject]@{
-                DisplayName = "$($collection.Name) ($($collection.CollectionID))"
-                CollectionId = $collection.CollectionID
-            })
+        $reloadCollections = {
+            param([bool]$ReportReload = $false)
+            $selectedId = $controls.Collection.SelectedItem.CollectionId
+            $collections = @(Get-CMCollection -ErrorAction Stop | Sort-Object Name, CollectionID)
+            $controls.Collection.Items.Clear()
+            foreach ($collection in $collections) {
+                [void]$controls.Collection.Items.Add([pscustomobject]@{
+                    DisplayName = "$($collection.Name) ($($collection.CollectionID))"
+                    CollectionId = $collection.CollectionID
+                })
+            }
+            if ($selectedId) {
+                $selectedIndex = -1
+                for ($index = 0; $index -lt $controls.Collection.Items.Count; $index++) {
+                    if ($controls.Collection.Items[$index].CollectionId -eq $selectedId) {
+                        $selectedIndex = $index
+                        break
+                    }
+                }
+                $controls.Collection.SelectedIndex = $selectedIndex
+            }
+            if ($null -eq $controls.Collection.SelectedItem -and $controls.Collection.Items.Count -gt 0) {
+                $controls.Collection.SelectedIndex = 0
+            }
+            if ($ReportReload) {
+                $controls.Results.Clear()
+                $controls.Results.AppendText("Reloaded $($collections.Count) collections.`r`n")
+                & $writeLog "Reloaded $($collections.Count) collections."
+            }
         }
+        & $reloadCollections
         $controls.Results.Text = "Connected to site $($sites[0].Name). Select a collection."
         & $writeLog "Connected to site $($sites[0].Name)."
 
@@ -103,6 +127,14 @@ try {
             }
             catch {
                 [Windows.MessageBox]::Show($_.Exception.Message, 'Unable to retrieve windows', 'OK', 'Error') | Out-Null
+            }
+        })
+        $controls.ReloadCollections.Add_Click({
+            try {
+                & $reloadCollections $true
+            }
+            catch {
+                [Windows.MessageBox]::Show($_.Exception.Message, 'Unable to reload collections', 'OK', 'Error') | Out-Null
             }
         })
         $controls.Create.Add_Click({
