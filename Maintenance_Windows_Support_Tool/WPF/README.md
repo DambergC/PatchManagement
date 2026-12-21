@@ -27,10 +27,10 @@ If more than one Configuration Manager site drive is available, append
 Select a collection (the collection ID is shown to distinguish duplicate
 names), then use **Reload Collections** to refresh the collection list or
 **Get existing windows** to inspect its windows. Select the
-months and year, offset in days from the second Tuesday, local start time,
-duration, and workload type. **Create maintenance windows** creates
+months (or use **Select all months**) and year, offset in days from the second
+Tuesday, local start time, duration, and workload type. **Create maintenance windows** creates
 nonrecurring windows named `MW_<English month>_<year>`, matching the original
-tool's convention.
+tool's convention. The results show the workload type for each created window.
 
 Selecting **Remove all existing maintenance windows first** removes every
 existing window for the selected collection, not only windows created by this

@@ -110,7 +110,10 @@
         <GroupBox Grid.Row="2" Header="New maintenance windows" Padding="10" Margin="0,0,0,10">
             <StackPanel>
                 <TextBlock Text="Months" Margin="0,0,0,5"/>
-                <WrapPanel x:Name="Months" Margin="0,0,0,10"/>
+                <WrapPanel x:Name="Months" Margin="0,0,0,10">
+                    <Button x:Name="SelectAllMonths" Content="Select all months"
+                            Padding="8,3" Margin="0,0,0,5"/>
+                </WrapPanel>
                 <WrapPanel Margin="0,0,0,10">
                     <StackPanel Margin="0,0,18,0">
                         <TextBlock Text="Year"/>

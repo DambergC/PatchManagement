@@ -37,7 +37,7 @@ try {
         $reader = [System.Xml.XmlNodeReader]::new($xaml)
         $window = [Windows.Markup.XamlReader]::Load($reader)
         $controls = @{}
-        foreach ($name in @('Collection', 'ReloadCollections', 'RefreshWindows', 'Months', 'Year', 'Offset', 'StartHour',
+        foreach ($name in @('Collection', 'ReloadCollections', 'RefreshWindows', 'Months', 'SelectAllMonths', 'Year', 'Offset', 'StartHour',
                 'StartMinute', 'RunHours', 'RunMinutes', 'ApplyTo', 'RemoveExisting', 'Create', 'Results')) {
             $controls[$name] = $window.FindName($name)
         }
@@ -47,8 +47,13 @@ try {
             $check.Content = [Globalization.CultureInfo]::CurrentCulture.DateTimeFormat.GetAbbreviatedMonthName($month)
             $check.Tag = $month
             $check.Margin = [Windows.Thickness]::new(0, 0, 14, 5)
-            [void]$controls.Months.Children.Add($check)
+            $controls.Months.Children.Insert($controls.Months.Children.Count - 1, $check)
         }
+        $controls.SelectAllMonths.Add_Click({
+            foreach ($check in $controls.Months.Children | Where-Object { $_ -is [Windows.Controls.CheckBox] }) {
+                $check.IsChecked = $true
+            }
+        })
         foreach ($year in (Get-Date).Year..((Get-Date).Year + 5)) { [void]$controls.Year.Items.Add($year) }
         foreach ($value in 0..31) { [void]$controls.Offset.Items.Add($value) }
         foreach ($value in 0..23) {
@@ -141,7 +146,9 @@ try {
             try {
                 $selected = $controls.Collection.SelectedItem
                 if ($null -eq $selected) { throw 'Select a collection first.' }
-                $months = @($controls.Months.Children | Where-Object { $_.IsChecked } | ForEach-Object { [int]$_.Tag })
+                $months = @($controls.Months.Children | Where-Object {
+                    $_ -is [Windows.Controls.CheckBox] -and $_.IsChecked
+                } | ForEach-Object { [int]$_.Tag })
                 $remove = $controls.RemoveExisting.IsChecked -eq $true
                 if ($months.Count -eq 0 -and -not $remove) { throw 'Select at least one month or choose to remove existing windows.' }
                 $duration = [int]$controls.RunHours.SelectedItem * 60 + [int]$controls.RunMinutes.SelectedItem
