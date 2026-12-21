@@ -14,6 +14,9 @@ PreReq:
 - Adminrights in MECM
 - Run on siteserver or on client with ConfigMgr console installed.
 
+For the PowerShell/WPF version, see
+[Maintenance Windows Support Tool WPF](Maintenance_Windows_Support_Tool/WPF/README.md).
+
 ## Mail with reports
 I´ve created some scripts to be used to generate reports and send by mail to recipients.
 

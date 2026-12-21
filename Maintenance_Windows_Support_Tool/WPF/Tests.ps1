@@ -1,0 +1,76 @@
+$ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSScriptRoot 'MaintenanceWindows.psm1') -Force
+
+function Assert-Equal($Actual, $Expected, $Message) {
+    if ($Actual -ne $Expected) {
+        throw "${Message}: expected '$Expected', got '$Actual'."
+    }
+}
+
+$global:Calls = [System.Collections.Generic.List[string]]::new()
+$global:FailSchedule = $false
+$global:FailCreate = $false
+function global:New-CMSchedule {
+    param([switch]$Nonrecurring, $Start, $End)
+    if ($global:FailSchedule) { throw 'Schedule failed' }
+    $global:Calls.Add("schedule:$Start")
+    return 'schedule-token'
+}
+function global:Get-CMMaintenanceWindow {
+    param($CollectionId)
+    $global:Calls.Add("get:$CollectionId")
+    return [pscustomobject]@{ Name = 'old' }
+}
+function global:Remove-CMMaintenanceWindow {
+    param($CollectionId, $MaintenanceWindowName, [switch]$Force)
+    $global:Calls.Add("remove:$CollectionId")
+}
+function global:New-CMMaintenanceWindow {
+    param($CollectionId, $Schedule, $Name, $ApplyTo)
+    if ($global:FailCreate) { throw 'Create failed' }
+    $global:Calls.Add("create:${CollectionId}:${Name}:${ApplyTo}")
+}
+
+Assert-Equal (Get-PatchTuesday -Year 2026 -Month 9) ([datetime]'2026-09-08') 'Second Tuesday when month begins on Tuesday'
+Assert-Equal (Get-PatchTuesday -Year 2026 -Month 2) ([datetime]'2026-02-10') 'Second Tuesday when month begins on Sunday'
+$plan = @(New-MaintenanceWindowPlan -Year 2026 -Months @(12, 1, 1) -OffsetDays -10 `
+    -StartHour 23 -StartMinute 30 -DurationMinutes 120)
+Assert-Equal $plan.Count 2 'Duplicate months'
+Assert-Equal $plan[0].Name 'MW_January_2026' 'Name uses requested month'
+Assert-Equal $plan[0].Start ([datetime]'2026-01-03T23:30:00') 'Negative offset'
+Assert-Equal $plan[0].End ([datetime]'2026-01-04T01:30:00') 'Duration crosses midnight'
+
+$progress = { param($message) }
+Invoke-MaintenanceWindowPlan -CollectionId 'ABC00001' -Plan $plan -ApplyTo SoftwareUpdatesOnly `
+    -RemoveExisting -OnProgress $progress
+Assert-Equal $global:Calls.Count 6 'Expected operation count'
+Assert-Equal $global:Calls[2] 'get:ABC00001' 'All schedules created before removal'
+Assert-Equal $global:Calls[3] 'remove:ABC00001' 'Removal targets selected collection'
+Assert-Equal $global:Calls[4] 'create:ABC00001:MW_January_2026:SoftwareUpdatesOnly' 'Creation uses selected collection and apply-to'
+
+$global:Calls.Clear()
+$global:FailSchedule = $true
+try {
+    Invoke-MaintenanceWindowPlan -CollectionId 'ABC00001' -Plan $plan -ApplyTo Any -RemoveExisting -OnProgress $progress
+    throw 'Expected schedule failure'
+}
+catch {
+    Assert-Equal $_.Exception.Message 'Schedule failed' 'Schedule failure is surfaced'
+}
+Assert-Equal $global:Calls.Count 0 'Schedule failure must not remove windows'
+$global:FailSchedule = $false
+
+$global:Calls.Clear()
+Invoke-MaintenanceWindowPlan -CollectionId 'ABC00001' -Plan @() -ApplyTo Any -RemoveExisting -OnProgress $progress
+Assert-Equal ($global:Calls -join ',') 'get:ABC00001,remove:ABC00001' 'Removal without new months'
+
+$global:Calls.Clear()
+$global:FailCreate = $true
+try {
+    Invoke-MaintenanceWindowPlan -CollectionId 'ABC00001' -Plan $plan -ApplyTo Any -OnProgress $progress
+    throw 'Expected creation failure'
+}
+catch {
+    Assert-Equal $_.Exception.Message 'Create failed' 'Creation failure is surfaced'
+}
+Write-Output 'All maintenance-window tests passed.'
