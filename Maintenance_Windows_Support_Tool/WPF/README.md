@@ -26,7 +26,8 @@ If more than one Configuration Manager site drive is available, append
 
 Select a collection (the collection ID is shown to distinguish duplicate
 names), then use **Reload Collections** to refresh the collection list or
-**Get existing windows** to inspect its windows. Select the
+**Get existing windows** to inspect its windows and their workload types.
+Unrecognized or unavailable types are shown as unknown. Select the
 months (or use **Select all months**) and year, offset in days from the second
 Tuesday, local start time, duration, and workload type. **Create maintenance windows** creates
 nonrecurring windows named `MW_<English month>_<year>`, matching the original
