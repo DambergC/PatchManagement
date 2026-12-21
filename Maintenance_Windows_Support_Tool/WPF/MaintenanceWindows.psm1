@@ -13,7 +13,7 @@ function New-MaintenanceWindowPlan {
     param(
         [Parameter(Mandatory = $true)][ValidateRange(1, 9999)][int]$Year,
         [Parameter(Mandatory = $true)][ValidateNotNull()][int[]]$Months,
-        [Parameter(Mandatory = $true)][ValidateRange(-31, 31)][int]$OffsetDays,
+        [Parameter(Mandatory = $true)][ValidateRange(0, 31)][int]$OffsetDays,
         [Parameter(Mandatory = $true)][ValidateRange(0, 23)][int]$StartHour,
         [Parameter(Mandatory = $true)][ValidateRange(0, 59)][int]$StartMinute,
         [Parameter(Mandatory = $true)][ValidateRange(1, 10079)][int]$DurationMinutes
