@@ -7,6 +7,19 @@ function Assert-Equal($Actual, $Expected, $Message) {
     }
 }
 
+$windows = @(
+    [pscustomobject]@{ Name = 'general'; StartTime = [datetime]'2026-01-19T10:00:00'; Duration = 120; ServiceWindowType = 1 }
+    [pscustomobject]@{ Name = 'updates'; ServiceWindowType = 4 }
+    [pscustomobject]@{ Name = 'task sequence'; ServiceWindowType = 5 }
+    [pscustomobject]@{ Name = 'unknown'; ServiceWindowType = 42 }
+    [pscustomobject]@{ Name = 'missing' }
+)
+$display = @($windows | ConvertTo-MaintenanceWindowDisplay)
+Assert-Equal ($display.'Maintenance Window Type' -join ',') 'Any,SoftWareUpdates,TaskTequenceOnly,Unknown (42),Unknown (not available)' 'Maintenance window types'
+Assert-Equal $display[0].Name 'general' 'Display preserves name'
+Assert-Equal $display[0].StartTime ([datetime]'2026-01-19T10:00:00') 'Display preserves start time'
+Assert-Equal $display[0].Duration 120 'Display preserves duration'
+
 $global:Calls = [System.Collections.Generic.List[string]]::new()
 $global:FailSchedule = $false
 $global:FailCreate = $false

@@ -9,6 +9,29 @@ function Get-PatchTuesday {
     $first.AddDays($daysUntilTuesday + 7)
 }
 
+function ConvertTo-MaintenanceWindowDisplay {
+    param(
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true)][object]$MaintenanceWindow
+    )
+
+    process {
+        $type = $MaintenanceWindow.ServiceWindowType
+        $typeLabel = switch ($type) {
+            1 { 'Any' }
+            4 { 'SoftWareUpdates' }
+            5 { 'TaskTequenceOnly' }
+            $null { 'Unknown (not available)' }
+            default { "Unknown ($type)" }
+        }
+        [pscustomobject]@{
+            Name = $MaintenanceWindow.Name
+            StartTime = $MaintenanceWindow.StartTime
+            Duration = $MaintenanceWindow.Duration
+            'Maintenance Window Type' = $typeLabel
+        }
+    }
+}
+
 function New-MaintenanceWindowPlan {
     param(
         [Parameter(Mandatory = $true)][ValidateRange(1, 9999)][int]$Year,
@@ -67,4 +90,4 @@ function Invoke-MaintenanceWindowPlan {
     }
 }
 
-Export-ModuleMember -Function Get-PatchTuesday, New-MaintenanceWindowPlan, Invoke-MaintenanceWindowPlan
+Export-ModuleMember -Function Get-PatchTuesday, ConvertTo-MaintenanceWindowDisplay, New-MaintenanceWindowPlan, Invoke-MaintenanceWindowPlan
