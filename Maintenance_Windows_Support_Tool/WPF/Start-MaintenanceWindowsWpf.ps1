@@ -119,7 +119,15 @@ try {
                 $controls.Results.AppendText("No maintenance windows found.`r`n")
             }
             else {
-                $text = $existing | Select-Object Name, StartTime, Duration | Format-Table -AutoSize | Out-String -Width 200
+                $text = $existing | Select-Object Name, StartTime, Duration,
+                    @{Name='Maintenance Window Type'; Expression={
+                        switch ([int]$_.MaintenanceWindowType) {
+                            1 { 'Any' }
+                            4 { 'SoftwareUpdatesOnly' }
+                            5 { 'TaskSequencesOnly' }
+                            default { "Unknown ($($_.MaintenanceWindowType))" }
+                        }
+                    }} | Format-Table -AutoSize | Out-String -Width 200
                 $controls.Results.AppendText($text)
             }
             & $writeLog "Retrieved $($existing.Count) maintenance windows for $($selected.DisplayName)."
